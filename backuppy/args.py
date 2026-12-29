@@ -72,6 +72,11 @@ def parse_args(
         formatter_class=CustomHelpFormatter,
     )
     root_parser.add_argument(
+        "--nocolor",
+        action="store_true",
+        help="Disable colored logs (automatic when stderr is not a terminal)",
+    )
+    root_parser.add_argument(
         "--log-level",
         default="warning",
         choices=["debug", "debug2", "info", "warning", "error", "critical"],

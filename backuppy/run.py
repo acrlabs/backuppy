@@ -27,6 +27,7 @@ def setup_logging(
     log_level_str: str = "info",
     log_file: str | None = None,
     log_file_level_str: str | None = None,
+    nocolor: bool = False,
 ) -> None:
     global logger
     if not len(logger.handlers):
@@ -37,9 +38,11 @@ def setup_logging(
         logging.debug2 = root_log_fn  # type: ignore
 
         handler = colorlog.StreamHandler()
-        handler.setFormatter(
-            colorlog.ColoredFormatter("%(log_color)s%(asctime)s %(levelname)s %(name)s(%(lineno)d) -- %(message)s")
-        )
+        log_format = "%(asctime)s %(levelname)s %(name)s(%(lineno)d) -- %(message)s"
+        if nocolor or not getattr(handler.stream, "isatty", lambda: False)():
+            handler.setFormatter(logging.Formatter(log_format))
+        else:
+            handler.setFormatter(colorlog.ColoredFormatter("%(log_color)s" + log_format))
         log_level = getattr(logging, log_level_str.upper())
         handler.setLevel(log_level)
         colorlog.getLogger().addHandler(handler)
@@ -55,9 +58,7 @@ def setup_logging(
             log_file_level_str = log_file_level_str or log_level_str
             log_file_level = getattr(logging, log_file_level_str.upper())
             log_file_handler.setLevel(log_file_level)
-            log_file_handler.setFormatter(
-                logging.Formatter("%(asctime)s %(levelname)s %(name)s(%(lineno)d) -- %(message)s")
-            )
+            log_file_handler.setFormatter(logging.Formatter(log_format))
 
             min_log_level = min(min_log_level, log_file_level)
             logging.getLogger().addHandler(log_file_handler)
@@ -71,7 +72,7 @@ def setup_logging(
 
 def main(arg_list: list[str] | None = None) -> None:
     args = parse_args("BackupPY - an open-source backup tool", arg_list)
-    setup_logging(args.log_level, args.log_file, args.log_file_level)
+    setup_logging(args.log_level, args.log_file, args.log_file_level, nocolor=args.nocolor)
     setup_config(args.config)
     args.entrypoint(args)
 
