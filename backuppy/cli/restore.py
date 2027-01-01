@@ -1,5 +1,6 @@
 import argparse
 import os
+import sys
 import time
 
 import staticconf
@@ -64,7 +65,13 @@ def _restore(
 ) -> None:
     print("Beginning restore...")
     os.makedirs(destination, exist_ok=True)
-    for f in files_to_restore:
+    show_progress = sys.stderr is not None and sys.stderr.isatty()
+    total = len(files_to_restore)
+    for index, f in enumerate(files_to_restore, start=1):
+        if show_progress:
+            end = "\n" if index == total else "\r"
+            print(f"Restoring file {index} of {total}", end=end, file=sys.stderr, flush=True)
+
         stripped_abs_file_name = f.abs_file_name.removeprefix("/").replace(":", "")
         restore_file_name = path_join(destination, stripped_abs_file_name)
 
