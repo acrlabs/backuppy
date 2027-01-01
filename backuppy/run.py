@@ -51,6 +51,8 @@ def setup_logging(
                 log_file,
                 maxBytes=ROTATING_LOG_FILE_MAX_BYTES,
                 backupCount=ROTATING_LOG_FILE_COUNT,
+                encoding="utf-8",
+                errors="backslashreplace",
             )
             log_file_level_str = log_file_level_str or log_level_str
             log_file_level = getattr(logging, log_file_level_str.upper())
