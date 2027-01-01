@@ -6,6 +6,7 @@ import pytest
 
 from backuppy.cli.restore import _confirm_restore
 from backuppy.cli.restore import _parse_destination
+from backuppy.cli.restore import _restore
 from backuppy.cli.restore import main
 from backuppy.manifest import ManifestEntry
 
@@ -52,6 +53,36 @@ def test_confirm_restore(retval, mock_manifest_entry_list, capsys):
 
     out, _ = capsys.readouterr()
     assert ("WARNING" in out) == retval
+
+
+@pytest.mark.parametrize("interactive", [True, False, None])
+@pytest.mark.parametrize("first_fails", [True, False])
+def test_restore_progress(interactive, first_fails, mock_manifest_entry_list, tmp_path, capsys):
+    mock_manifest_entry_list.append(mock.Mock(abs_file_name="/path/0/other"))
+    backup_store = mock.Mock()
+    if first_fails:
+        backup_store.restore_entry.side_effect = [OSError("read failed"), None]
+
+    with (
+        mock.patch("sys.stderr", None)
+        if interactive is None
+        else mock.patch("sys.stderr.isatty", return_value=interactive)
+    ):
+        _restore(mock_manifest_entry_list, str(tmp_path), backup_store)
+
+    out, err = capsys.readouterr()
+    assert backup_store.restore_entry.call_count == 2
+    assert err == ("Restoring file 1 of 2\rRestoring file 2 of 2\n" if interactive else "")
+    warning = "could not restore path/0/foo/bar, continuing: read failed\n" if first_fails else ""
+    assert out == f"Beginning restore...\n{warning}Restore complete!\n\n"
+
+
+def test_restore_empty(tmp_path, capsys):
+    with mock.patch("sys.stderr.isatty", return_value=True):
+        _restore([], str(tmp_path), mock.Mock())
+
+    _, err = capsys.readouterr()
+    assert err == ""
 
 
 @pytest.mark.parametrize(
